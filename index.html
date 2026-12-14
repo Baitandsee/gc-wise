@@ -202,10 +202,10 @@ function toast(m){var e=document.getElementById('toast');e.textContent=m;e.class
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 
 var lastJob=null;
-function go(v){view=v;if(v==='sched'||v==='notes'||v==='client'||v==='punch'||v==='photos')lastJob=v;var tab=v==='home'?'home':v==='subs'?'subs':v==='alerts'?'':'job';['home','job','subs'].forEach(function(k){document.getElementById('t-'+k).className=k===tab?'on':''});render();window.scrollTo(0,0)}
+function go(v){view=v;if(v==='sched'||v==='notes'||v==='client'||v==='punch'||v==='photos'||v==='plans')lastJob=v;var tab=v==='home'?'home':v==='subs'?'subs':v==='alerts'?'':'job';['home','job','subs'].forEach(function(k){document.getElementById('t-'+k).className=k===tab?'on':''});render();window.scrollTo(0,0)}
 function goJob(){go(lastJob||'sched')}
 function render(){
-  document.getElementById('view').innerHTML=deemoji(view==='home'?rHome():view==='sched'?jobBar()+pills()+rSched():view==='notes'?jobBar()+pills()+rNotes():view==='client'?jobBar()+pills()+rClient():view==='punch'?jobBar()+pills()+rPunch():view==='photos'?jobBar()+pills()+rPhotos():view==='subs'?rSubs():jobBar()+rAlerts());
+  document.getElementById('view').innerHTML=deemoji(view==='home'?rHome():view==='sched'?jobBar()+pills()+rSched():view==='notes'?jobBar()+pills()+rNotes():view==='client'?jobBar()+pills()+rClient():view==='punch'?jobBar()+pills()+rPunch():view==='photos'?jobBar()+pills()+rPhotos():view==='plans'?jobBar()+pills()+rPlans():view==='subs'?rSubs():jobBar()+rAlerts());
   var n=alerts().length,b=document.getElementById('bd');b.textContent=n||'';b.style.display=n?'block':'none'
 }
 
@@ -404,8 +404,8 @@ if(!punch.length)punch=[
 function savePunch(){try{localStorage.setItem('gcwise-punch',JSON.stringify(punch))}catch(e){}}
 function savePhotos(){try{localStorage.setItem('gcwise-photos',JSON.stringify(photos.slice(0,40)))}catch(e){if(!photoWarned){photoWarned=true;toast('Storage is full. Older photos may not be kept.')}}}
 function ph(id){return photos.filter(function(x){return x.id===id})[0]}
-function pcount(){var op=punch.filter(function(p){return(!cur||p.job===cur)&&!p.done}).length,np=photos.filter(function(p){return !cur||p.job===cur}).length;return{op:op,np:np}}
-function pills(){var c=pcount(),S=[['sched','Schedule',''],['notes','Notes',''],['punch','Punch list',c.op||''],['photos','Photos',c.np||''],['client','Client','']];
+function pcount(){var op=punch.filter(function(p){return(!cur||p.job===cur)&&!p.done}).length,np=photos.filter(function(p){return !cur||p.job===cur}).length,nl=plans.filter(function(p){return !cur||p.job===cur}).length;return{op:op,np:np,nl:nl}}
+function pills(){var c=pcount(),S=[['sched','Schedule',''],['notes','Notes',''],['punch','Punch list',c.op||''],['photos','Photos',c.np||''],['plans','Plans',c.nl||''],['client','Client','']];
   return '<div class="pills">'+S.map(function(x){return'<button class="pill2'+(view===x[0]?' on':'')+'" onclick="go(\''+x[0]+'\')">'+x[1]+(x[2]?' <span style="opacity:.7">'+x[2]+'</span>':'')+'</button>'}).join('')+'</div>'}
 function needJob(w){return '<div class="empty" style="padding:18px 0 10px">Pick a job to see its '+w+'.</div>'+jobs.map(function(j,i){return'<button class="btn" style="width:100%;margin-bottom:8px;padding:12px" onclick="setJob('+i+')">'+esc(j.name)+'</button>'}).join('')}
 function setJob(i){cur=jobs[i].name;render()}
@@ -459,20 +459,45 @@ function sharePhoto(id){var p=ph(id);p.shared=!p.shared;savePhotos();render();op
 function photoToPunch(id){var p=ph(id);punch.unshift({id:nextId++,job:p.job,text:p.cap||'Fix needed (see photo)',room:'Other',sub:null,done:false,photo:id});p.tag='Punch list';savePunch();savePhotos();closeM();toast('Added to the punch list. Tap it to set the room.');render()}
 function delPhoto(id){photos=photos.filter(function(x){return x.id!==id});punch.forEach(function(x){if(x.photo===id)x.photo=null});savePunch();savePhotos();closeM();render()}
 
-var LIM={jobs:1,subs:5,photos:10},plan='free';
+var LIM={jobs:1,subs:5,photos:10,plans:3},plan='free';
 try{plan=localStorage.getItem('gcwise-plan')==='pro'?'pro':'free'}catch(e){}
 function pro(){return plan==='pro'}
 function setPlan(p){plan=p;try{localStorage.setItem('gcwise-plan',p)}catch(e){}closeM();toast(p==='pro'?'Pro preview on. No limits.':'Back on the Free plan.');render()}
 function pcnt(){return cur?photos.filter(function(p){return p.job===cur}).length:0}
-function left(kind){if(pro())return 999;return Math.max(0,LIM[kind]-(kind==='jobs'?jobs.length:kind==='subs'?subs.length:pcnt()))}
-var UPW={jobs:['You have reached the free limit of 1 project','Pro lets you run as many jobs as you have going.'],subs:['You have reached the free limit of 5 subs','Pro gives you your whole contact list.'],photos:['This project has reached the free limit of 10 photos','Pro stores unlimited photos for every project.']};
+function left(kind){if(pro())return 999;return Math.max(0,LIM[kind]-(kind==='jobs'?jobs.length:kind==='subs'?subs.length:kind==='plans'?plans.filter(function(p){return p.job===cur}).length:pcnt()))}
+var UPW={jobs:['You have reached the free limit of 1 project','Pro lets you run as many jobs as you have going.'],subs:['You have reached the free limit of 5 subs','Pro gives you your whole contact list.'],plans:['This project has reached the free limit of 3 plan files','Pro stores your full plan sets for every project.'],photos:['This project has reached the free limit of 10 photos','Pro stores unlimited photos for every project.']};
 function upgrade(kind){
   var w=UPW[kind]||['Go Pro','Everything unlocked.'];
-  openM('<h3>'+w[0]+'</h3><div class="s" style="margin-bottom:12px">'+w[1]+'</div><div class="card" style="border-color:var(--org)"><div class="t" style="font-size:18px">GC Wise Pro</div><div class="s" style="margin:2px 0 10px">Example price: $12 a month</div>'+['Unlimited projects, subs and photos','Client portal with email and text updates','Cloud sync on phone, tablet and computer','Backup when you change phones','Text punch lists to subs','Sub insurance expiry alerts'].map(function(x){return'<div style="display:flex;gap:8px;margin:5px 0;font-size:14px"><span style="color:var(--org)">✓</span><span>'+x+'</span></div>'}).join('')+'</div><div class="acts"><button class="btn pri" style="flex:1" onclick="setPlan(\'pro\')">Unlock Pro (test)</button><button class="btn" onclick="closeM()">Not now</button></div><div class="s" style="text-align:center;margin-top:10px">Prototype only. No payment happens here.</div>')}
+  openM('<h3>'+w[0]+'</h3><div class="s" style="margin-bottom:12px">'+w[1]+'</div><div class="card" style="border-color:var(--org)"><div class="t" style="font-size:18px">GC Wise Pro</div><div class="s" style="margin:2px 0 10px">Example price: $12 a month</div>'+['Unlimited projects, subs, photos and plan files','Client portal with email and text updates','Cloud sync on phone, tablet and computer','Backup when you change phones','Text punch lists to subs','Sub insurance expiry alerts'].map(function(x){return'<div style="display:flex;gap:8px;margin:5px 0;font-size:14px"><span style="color:var(--org)">✓</span><span>'+x+'</span></div>'}).join('')+'</div><div class="acts"><button class="btn pri" style="flex:1" onclick="setPlan(\'pro\')">Unlock Pro (test)</button><button class="btn" onclick="closeM()">Not now</button></div><div class="s" style="text-align:center;margin-top:10px">Prototype only. No payment happens here.</div>')}
 function gate(kind,n){if(left(kind)>=(n||1))return true;upgrade(kind);return false}
 function planCard(){
   var u=function(l,n,m){var f=pro()?'∞':n+' of '+m,over=!pro()&&n>=m;return'<div class="row" style="margin:6px 0"><div class="s">'+l+'</div><div style="font-size:13px;font-weight:700;'+(over?'color:var(--org)':'')+'">'+f+'</div></div>'};
-  return '<div class="card" style="border-color:var(--line);margin-top:14px"><div class="row"><div><div class="s">Your plan</div><div style="font-size:18px;font-weight:800">'+(pro()?'Pro (preview)':'Free')+'</div></div>'+(pro()?'<button class="btn sm" onclick="setPlan(\'free\')">Back to Free</button>':'<div style="display:flex;gap:6px"><button class="btn sm" onclick="upgrade()">See Pro</button><button class="btn sm pri" onclick="setPlan(\'pro\')">Unlock Pro (test)</button></div>')+'</div>'+u('Projects',jobs.length,LIM.jobs)+u('Subs',subs.length,LIM.subs)+(cur?u('Photos in this project',pcnt(),LIM.photos):'')+'</div>'}
+  return '<div class="card" style="border-color:var(--line);margin-top:14px"><div class="row"><div><div class="s">Your plan</div><div style="font-size:18px;font-weight:800">'+(pro()?'Pro (preview)':'Free')+'</div></div>'+(pro()?'<button class="btn sm" onclick="setPlan(\'free\')">Back to Free</button>':'<div style="display:flex;gap:6px"><button class="btn sm" onclick="upgrade()">See Pro</button><button class="btn sm pri" onclick="setPlan(\'pro\')">Unlock Pro (test)</button></div>')+'</div>'+u('Projects',jobs.length,LIM.jobs)+u('Subs',subs.length,LIM.subs)+(cur?u('Photos in this project',pcnt(),LIM.photos)+u('Plan files in this project',plans.filter(function(p){return p.job===cur}).length,LIM.plans):'')+'</div>'}
+
+var plans=[],plTag='All',PLTAGS=['Architectural','Structural','Electrical','Plumbing','Mechanical','Site','Other'],plWarned=false;
+function idb(cb){if(!window.indexedDB){cb(null);return}try{var r=indexedDB.open('gcwise',1);r.onupgradeneeded=function(){r.result.createObjectStore('plans',{keyPath:'id'})};r.onsuccess=function(){cb(r.result)};r.onerror=function(){cb(null)}}catch(e){cb(null)}}
+function plSave(p){idb(function(db){if(!db){if(!plWarned){plWarned=true;toast('Plans will only last until you close the app here.')}return}try{db.transaction('plans','readwrite').objectStore('plans').put(p)}catch(e){}})}
+function plDel(id){idb(function(db){if(!db)return;try{db.transaction('plans','readwrite').objectStore('plans').delete(id)}catch(e){}})}
+function plLoad(){idb(function(db){if(!db)return;try{var q=db.transaction('plans').objectStore('plans').getAll();q.onsuccess=function(){var r=q.result||[];if(r.length){plans=r.concat(plans);r.forEach(function(p){if(p.id>=nextId)nextId=p.id+1});if(typeof render==='function')render()}}}catch(e){}})}
+function plSize(b){return b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB'}
+function plGuess(n){n=n.toLowerCase();return/elec|lighting|power/.test(n)?'Electrical':/plumb/.test(n)?'Plumbing':/mech|hvac/.test(n)?'Mechanical':/struct|foundation|framing/.test(n)?'Structural':/site|civil|survey|plot/.test(n)?'Site':/arch|floor|elev|plan/.test(n)?'Architectural':'Other'}
+function addPlans(inp){var fs=[].slice.call(inp.files);inp.value='';var room=left('plans');if(room<1){upgrade('plans');return}var over=fs.length>room;if(over)fs=fs.slice(0,room);
+  fs.forEach(function(f){if(f.size>25*1048576){toast(f.name+' is over 25 MB. Try a smaller file.');return}
+    var p={id:nextId++,job:cur,name:f.name.replace(/\.[^.]+$/,''),tag:plGuess(f.name),type:f.type||'',size:f.size,t:Date.now(),blob:f};plans.unshift(p);plSave(p)});
+  render();if(over)upgrade('plans')}
+function rPlans(){
+  if(!cur)return needJob('plans');
+  var all=plans.filter(function(p){return p.job===cur}),list=all.filter(function(p){return plTag==='All'||p.tag===plTag});
+  var h='<div class="nav"><b>'+all.length+(pro()?'':' of '+LIM.plans)+' plan file'+(all.length===1&&pro()?'':'s')+'</b><label class="btn pri" style="cursor:pointer">+ Add plans<input type="file" accept="application/pdf,image/*" multiple style="display:none" onchange="addPlans(this)"></label></div>';
+  h+='<div class="tg">'+['All'].concat(PLTAGS).map(function(t){return'<button class="'+(plTag===t?'on':'')+'" onclick="plTag=\''+t+'\';render()">'+t+'</button>'}).join('')+'</div>';
+  if(!list.length)return h+'<div class="empty">'+(all.length?'No plans with that tag.':'No plans yet. Add the plan set for this job as PDF or photos, so you and your subs always look at the same sheets.')+'</div>';
+  return h+list.map(function(p){var pdf=/pdf/i.test(p.type)||/pdf/i.test(p.name);return'<div class="card" style="border-color:var(--line);cursor:pointer" onclick="openPlan('+p.id+')"><div style="display:flex;gap:11px;align-items:center"><div style="flex:none;width:44px;height:44px;border-radius:10px;background:var(--card2);color:var(--blu);display:grid;place-items:center;font-size:11px;font-weight:800">'+(pdf?'PDF':'IMG')+'</div><div style="min-width:0;flex:1"><div class="t" style="overflow-wrap:anywhere">'+esc(p.name)+'</div><div class="s">'+p.tag+' · '+plSize(p.size)+' · '+fmt(new Date(p.t))+'</div></div></div></div>'}).join('')}
+function plans_(id){return plans.filter(function(x){return x.id===id})[0]}
+function openPlan(id){var p=plans_(id);if(!p)return;
+  if(!p.url){try{p.url=URL.createObjectURL(p.blob)}catch(e){p.url=''}}
+  var img=/^image\//.test(p.type);
+  openM('<h3>Plan file</h3>'+(img&&p.url?'<img src="'+p.url+'" style="width:100%;max-height:45vh;object-fit:contain;border-radius:12px;background:#000;margin-bottom:10px" alt="">':'')+'<input value="'+esc(p.name)+'" oninput="plans_('+id+').name=this.value;plSave(plans_('+id+'))"><select onchange="var q=plans_('+id+');q.tag=this.value;plSave(q);render()">'+PLTAGS.map(function(t){return'<option'+(t===p.tag?' selected':'')+'>'+t+'</option>'}).join('')+'</select><div class="acts"><a class="btn pri" style="flex:1;text-align:center;text-decoration:none" href="'+p.url+'" target="_blank" rel="noopener">Open full size</a><button class="btn" onclick="delPlan('+id+')">Delete</button></div><div class="acts"><button class="btn" style="width:100%" onclick="closeM();render()">Done</button></div>')}
+function delPlan(id){plans=plans.filter(function(x){return x.id!==id});plDel(id);closeM();render()}
 
 function wk(n){weekStart=addD(weekStart,n);render()}
 function pick(ms){sel=new Date(ms);render()}
@@ -575,6 +600,7 @@ function saveJob(){
   jobs.push({name:n,addr:document.getElementById('ja').value.trim()||'No address yet',client:document.getElementById('jc').value.trim()||'there',email:document.getElementById('je').value.trim(),slug:n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,14)+'-'+(1000+jobs.length*37)});
   var c=tp?buildJob(n,tp,st):0;closeM();
   if(c){cur=n;sel=mid(st);weekStart=addD(sel,-sel.getDay());toast('Job created with '+c+' tasks. Assign subs to get going.');go('sched')}else{toast('Job created');render()}}
+plLoad();
 render();
 if(!gcName)askName();
 </script>
