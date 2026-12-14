@@ -459,13 +459,13 @@ function sharePhoto(id){var p=ph(id);p.shared=!p.shared;savePhotos();render();op
 function photoToPunch(id){var p=ph(id);punch.unshift({id:nextId++,job:p.job,text:p.cap||'Fix needed (see photo)',room:'Other',sub:null,done:false,photo:id});p.tag='Punch list';savePunch();savePhotos();closeM();toast('Added to the punch list. Tap it to set the room.');render()}
 function delPhoto(id){photos=photos.filter(function(x){return x.id!==id});punch.forEach(function(x){if(x.photo===id)x.photo=null});savePunch();savePhotos();closeM();render()}
 
-var LIM={jobs:1,subs:5,photos:10,plans:0},plan='free';
+var LIM={jobs:1,subs:5,photos:5,plans:0},plan='free';
 try{plan=localStorage.getItem('gcwise-plan')==='pro'?'pro':'free'}catch(e){}
 function pro(){return plan==='pro'}
 function setPlan(p){plan=p;try{localStorage.setItem('gcwise-plan',p)}catch(e){}closeM();toast(p==='pro'?'Pro preview on. No limits.':'Back on the Free plan.');render()}
 function pcnt(){return cur?photos.filter(function(p){return p.job===cur}).length:0}
 function left(kind){if(pro())return 999;return Math.max(0,LIM[kind]-(kind==='jobs'?jobs.length:kind==='subs'?subs.length:kind==='plans'?plans.filter(function(p){return p.job===cur}).length:pcnt()))}
-var UPW={jobs:['You have reached the free limit of 1 project','Pro lets you run as many jobs as you have going.'],subs:['You have reached the free limit of 5 subs','Pro gives you your whole contact list.'],plans:['Plan uploads are a Pro feature','Keep every plan set with the job so you and your subs always see the same sheets.'],photos:['This project has reached the free limit of 10 photos','Pro stores unlimited photos for every project.']};
+var UPW={jobs:['You have reached the free limit of 1 project','Pro lets you run as many jobs as you have going.'],subs:['You have reached the free limit of 5 subs','Pro gives you your whole contact list.'],plans:['Plan uploads are a Pro feature','Keep every plan set with the job so you and your subs always see the same sheets.'],photos:['This project has reached the free limit of 5 photos','Pro stores unlimited photos for every project.']};
 function upgrade(kind){
   var w=UPW[kind]||['Go Pro','Everything unlocked.'];
   openM('<h3>'+w[0]+'</h3><div class="s" style="margin-bottom:12px">'+w[1]+'</div><div class="card" style="border-color:var(--org)"><div class="t" style="font-size:18px">GC Wise Pro</div><div class="s" style="margin:2px 0 10px">Example price: $12 a month</div>'+['Unlimited projects, subs and photos','Upload and store plan sets with each job','Client portal with email and text updates','Cloud sync on phone, tablet and computer','Backup when you change phones','Text punch lists to subs','Sub insurance expiry alerts'].map(function(x){return'<div style="display:flex;gap:8px;margin:5px 0;font-size:14px"><span style="color:var(--org)">✓</span><span>'+x+'</span></div>'}).join('')+'</div><div class="acts"><button class="btn pri" style="flex:1" onclick="setPlan(\'pro\')">Unlock Pro (test)</button><button class="btn" onclick="closeM()">Not now</button></div><div class="s" style="text-align:center;margin-top:10px">Prototype only. No payment happens here.</div>')}
